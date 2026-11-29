@@ -316,6 +316,7 @@
 <div class="app-shell">
 @php
     $authUser = auth()->user();
+    $tenantObj = $currentTenant ?? ($authUser && $authUser->doanhnghiep_id ? \App\Models\DoanhNghiep::find($authUser->doanhnghiep_id) : null);
     $pendingCount = ($authUser && $authUser->canManage())
         ? \App\Models\NhanVien::where('trang_thai', 2)->count()
         : 0;
@@ -326,8 +327,20 @@
 <aside class="sidebar">
     <a href="{{ route('dashboard.index') }}" class="sidebar-logo">
         <span class="mark"><i class="fas fa-bolt"></i></span>
-        HappyTime
+        <div class="min-w-0">
+            <div class="text-truncate" style="line-height:1.15;">{{ $tenantObj ? $tenantObj->ma_dn : 'HappyTime' }}</div>
+            <div class="text-truncate" style="font-size:.66rem;font-weight:500;color:#a99ec4;">
+                {{ $tenantObj ? $tenantObj->ten_dn : 'Multi-tenant SaaS' }}
+            </div>
+        </div>
     </a>
+
+    @if($tenantObj)
+    <div class="mx-3 mt-1 mb-1 px-3 py-2 rounded-3 d-flex justify-content-between align-items-center" style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);font-size:.73rem;color:#d8b4fe;">
+        <span><i class="fas fa-crown me-1 text-warning"></i>Gói {{ $tenantObj->goi_cuoc }}</span>
+        <span class="text-white-50">ID: {{ $tenantObj->ma_dn }}</span>
+    </div>
+    @endif
 
     <div class="menu-label">TỔNG QUAN &amp; NHÂN SỰ</div>
     <nav class="nav flex-column">
@@ -355,6 +368,12 @@
                 Thêm nhân viên
             </a>
         </div>
+        <a href="{{ route('phongban.index') }}" class="nav-link {{ request()->routeIs('phongban.*') ? 'active' : '' }}">
+            <i class="fas fa-sitemap"></i> Quản lý Phòng ban
+        </a>
+        <a href="{{ route('tochuc.index') }}" class="nav-link {{ request()->routeIs('tochuc.*') ? 'active' : '' }}">
+            <i class="fas fa-building-user"></i> Hồ sơ Công ty &amp; Chức vụ
+        </a>
         @endif
     </nav>
 
@@ -411,6 +430,20 @@
 </aside>
 
     <div class="main-wrap">
+        @if(!empty($isSuperAdminPreview) && !empty($tenantObj))
+            <div class="px-4 py-2 d-flex justify-content-between align-items-center flex-wrap gap-2" style="background:linear-gradient(90deg,#f59e0b,#d97706);color:#fff;font-size:.85rem;">
+                <div>
+                    <i class="fas fa-user-astronaut me-1"></i>
+                    <strong>Chế độ Super Admin:</strong> Đang truy cập không gian dữ liệu của doanh nghiệp <strong>{{ $tenantObj->ten_dn }} ({{ $tenantObj->ma_dn }})</strong>
+                </div>
+                <form method="POST" action="{{ route('superadmin.exit_preview') }}" class="m-0">
+                    @csrf
+                    <button type="submit" class="btn btn-sm btn-dark rounded-pill px-3 fw-semibold">
+                        <i class="fas fa-arrow-left me-1"></i> Quay về Super Admin
+                    </button>
+                </form>
+            </div>
+        @endif
         <header class="topbar">
             @if($authUser && $authUser->canManage())
             <form method="GET" action="{{ route('nhanvien.index') }}" class="top-search">
@@ -425,6 +458,56 @@
                     <a href="{{ route('nhanvien.create') }}" class="btn-create"><i class="fas fa-plus"></i> Thêm NV</a>
                 @endif
                 @if($authUser)
+                @php
+                    $unreadNotifs = collect();
+                    $recentNotifs = collect();
+                    try {
+                        if (\Illuminate\Support\Facades\Schema::hasTable('notifications')) {
+                            $unreadNotifs = $authUser->unreadNotifications()->take(6)->get();
+                            $recentNotifs = $authUser->notifications()->take(6)->get();
+                        }
+                    } catch (\Throwable $e) {}
+                @endphp
+                <div class="dropdown">
+                    <button class="icon-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Thông báo hệ thống">
+                        <i class="far fa-bell"></i>
+                        @if($unreadNotifs->count() > 0)
+                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size:.62rem;">
+                                {{ $unreadNotifs->count() }}
+                            </span>
+                        @endif
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end border-0 shadow-lg p-0" style="width:340px;border-radius:16px;overflow:hidden;">
+                        <div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center" style="background:#faf7ff;">
+                            <span class="fw-bold small">Thông báo ({{ $unreadNotifs->count() }} mới)</span>
+                            @if($unreadNotifs->count() > 0)
+                                <form method="POST" action="{{ route('notifications.read_all') }}" class="m-0">
+                                    @csrf
+                                    <button type="submit" class="btn btn-link btn-sm p-0 text-decoration-none" style="font-size:.75rem;color:#7c3aed;">Đọc tất cả</button>
+                                </form>
+                            @endif
+                        </div>
+                        <div style="max-height:300px;overflow-y:auto;">
+                            @forelse($recentNotifs as $notif)
+                                <form method="POST" action="{{ route('notifications.read', $notif->id) }}" class="m-0 border-bottom" style="border-color:#f4effc!important;">
+                                    @csrf
+                                    <button type="submit" class="dropdown-item py-2 px-3 text-wrap {{ is_null($notif->read_at) ? 'bg-light' : '' }}">
+                                        <div class="d-flex gap-2 align-items-start">
+                                            <span class="mt-1 text-primary"><i class="fas {{ $notif->data['icon'] ?? 'fa-bell' }}"></i></span>
+                                            <div class="flex-grow-1">
+                                                <div class="fw-bold" style="font-size:.82rem;">{{ $notif->data['title'] ?? 'Thông báo' }}</div>
+                                                <div class="text-muted" style="font-size:.76rem;">{{ $notif->data['message'] ?? '' }}</div>
+                                                <div class="text-muted mt-1" style="font-size:.68rem;">{{ $notif->created_at ? $notif->created_at->diffForHumans() : '' }}</div>
+                                            </div>
+                                        </div>
+                                    </button>
+                                </form>
+                            @empty
+                                <div class="text-center py-4 text-muted small">Chưa có thông báo mới.</div>
+                            @endforelse
+                        </div>
+                    </div>
+                </div>
                 <a href="{{ route('hoso.index') }}" class="icon-btn" style="width:auto;padding:0 12px 0 4px;border-radius:999px;gap:8px">
                     @if($authUser->anh_dai_dien)
                         <img src="{{ asset($authUser->anh_dai_dien) }}" alt="{{ $authUser->ho_ten }}" class="avatar-circle" style="width:30px;height:30px;object-fit:cover;">

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Mail\ThongBaoNhanSuMail;
 use App\Models\DonTu;
+use App\Services\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -82,7 +83,7 @@ class DonTuController extends Controller
         ]);
 
         return redirect()->route('dontu.index')
-            ->with('status', 'Đã gửi đơn từ thành công, đang chờ quản lý duyệt.');
+            ->with('status', 'Đã gửi đơn từ thành công, đang chờ quản lý công ty duyệt.');
     }
 
     public function updateStatus(Request $request, $id)
@@ -97,15 +98,18 @@ class DonTuController extends Controller
         $don->nguoi_duyet_id = Auth::id();
         $don->save();
 
-        // Gửi email thông báo cho nhân viên (an toàn nếu chưa cấu hình SMTP)
+        $tenant = app(TenantContext::class)->tenant();
+        $companyName = $tenant ? $tenant->ten_dn : 'HappyTime QLNS';
+
         if ($don->nhanVien && $don->nhanVien->email) {
             try {
                 $statusText = $data['trang_thai'] === 'DaDuyet' ? 'ĐÃ ĐƯỢC DUYỆT' : 'ĐÃ BỊ TỪ CHỐI';
                 Mail::to($don->nhanVien->email)->send(new ThongBaoNhanSuMail(
-                    'Thông báo kết quả xử lý đơn từ - HappyTime QLNS',
+                    "Thông báo kết quả xử lý đơn từ - {$companyName}",
                     $don->nhanVien->ho_ten,
-                    "Đơn {$don->loaiDonLabel()} của bạn đã được quản lý xử lý với kết quả: {$statusText}.",
+                    "Đơn {$don->loaiDonLabel()} của bạn tại {$companyName} đã được quản lý xử lý với kết quả: {$statusText}.",
                     [
+                        'Doanh nghiệp' => $companyName,
                         'Loại đơn' => $don->loaiDonLabel(),
                         'Ngày áp dụng' => Carbon::parse($don->ngay_ap_dung)->format('d/m/Y'),
                         'Trạng thái' => $don->trangThaiLabel(),

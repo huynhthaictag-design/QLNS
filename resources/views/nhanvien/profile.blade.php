@@ -3,7 +3,6 @@
 
 @section('styles')
 <style>
-    /* Khung Banner Tím Đậm (Hero Profile Card) */
     .profile-hero {
         background: radial-gradient(circle at 20% 25%, #3b1d70 0%, #1b1233 55%, #140d26 100%);
         border-radius: 22px;
@@ -66,9 +65,7 @@
         margin-bottom: 10px;
         font-weight: 500;
     }
-    .hero-role span {
-        color: #9f94b8;
-    }
+    .hero-role span { color: #9f94b8; }
     .hero-meta {
         display: flex;
         align-items: center;
@@ -77,15 +74,8 @@
         font-size: .82rem;
         color: #b8add0;
     }
-    .hero-meta i {
-        color: #a855f7;
-        margin-right: 5px;
-    }
-    .hero-actions {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-    }
+    .hero-meta i { color: #a855f7; margin-right: 5px; }
+    .hero-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .btn-hero-share {
         background: rgba(255, 255, 255, .08);
         color: #fff;
@@ -100,10 +90,7 @@
         gap: 7px;
         transition: .2s;
     }
-    .btn-hero-share:hover {
-        background: rgba(255, 255, 255, .15);
-        color: #fff;
-    }
+    .btn-hero-share:hover { background: rgba(255, 255, 255, .15); color: #fff; }
     .btn-hero-edit {
         background: linear-gradient(90deg, #9333ea, #7c3aed);
         color: #fff;
@@ -129,39 +116,33 @@
         text-align: center;
         border-right: 1px solid rgba(255, 255, 255, .08);
     }
-    .hero-stat-item:last-child {
-        border-right: none;
-    }
+    .hero-stat-item:last-child { border-right: none; }
     .hero-stat-item h4 {
         margin: 0;
         font-size: 1.15rem;
         font-weight: 800;
         color: #fff;
     }
-    .hero-stat-item span {
-        font-size: .76rem;
-        color: #9b93b3;
-    }
+    .hero-stat-item span { font-size: .76rem; color: #9b93b3; }
 
-    /* Cột trái: Skills & On the Web */
     .profile-card {
         background: #fff;
         border-radius: 20px;
         padding: 22px 24px;
         box-shadow: 0 10px 26px rgba(90, 60, 140, .05);
         margin-bottom: 22px;
+        transition: box-shadow .25s ease;
+    }
+    .profile-card.highlight-pulse {
+        box-shadow: 0 0 0 3px rgba(124, 58, 237, .35), 0 14px 32px rgba(90, 60, 140, .12);
     }
     .profile-card-title {
         font-size: .95rem;
         font-weight: 800;
         color: #2b2440;
-        margin-bottom: 16px;
+        margin-bottom: 14px;
     }
-    .skills-wrap {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-    }
+    .skills-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
     .skill-tag {
         background: #f3eefc;
         color: #6d28d9;
@@ -170,11 +151,22 @@
         font-size: .78rem;
         font-weight: 600;
     }
-    .web-list {
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
+    .quick-skill-chip {
+        border: 1px dashed #d8b4fe;
+        background: #faf7ff;
+        color: #7c3aed;
+        border-radius: 999px;
+        padding: 3px 10px;
+        font-size: .74rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: .15s;
     }
+    .quick-skill-chip:hover {
+        background: #7c3aed;
+        color: #fff;
+    }
+    .web-list { display: flex; flex-direction: column; gap: 12px; }
     .web-item {
         display: flex;
         align-items: center;
@@ -183,25 +175,17 @@
         color: #4c4463;
         font-size: .85rem;
         font-weight: 500;
-        word-break: break-all;
+        word-break: break-word;
     }
-    .web-item:hover {
-        color: #7c3aed;
-    }
+    .web-item:hover { color: #7c3aed; }
     .web-icon {
-        width: 34px;
-        height: 34px;
+        width: 34px; height: 34px;
         border-radius: 10px;
         background: #f3eefc;
         color: #7c3aed;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: .85rem;
-        flex-shrink: 0;
+        display: flex; align-items: center; justify-content: center;
+        font-size: .85rem; flex-shrink: 0;
     }
-
-    /* Cột phải: Tabs & Form */
     .profile-tabs {
         background: #f3eefc;
         padding: 5px;
@@ -209,6 +193,7 @@
         display: inline-flex;
         gap: 4px;
         margin-bottom: 22px;
+        flex-wrap: wrap;
     }
     .profile-tab-btn {
         border: none;
@@ -238,24 +223,15 @@
         flex-wrap: wrap;
     }
     .photo-preview {
-        width: 64px;
-        height: 64px;
+        width: 68px; height: 68px;
         border-radius: 50%;
         overflow: hidden;
         background: linear-gradient(135deg, #60a5fa, #7c3aed);
         color: #fff;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-weight: 800;
-        font-size: 1.2rem;
-        flex-shrink: 0;
+        display: flex; align-items: center; justify-content: center;
+        font-weight: 800; font-size: 1.25rem; flex-shrink: 0;
     }
-    .photo-preview img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-    }
+    .photo-preview img { width: 100%; height: 100%; object-fit: cover; }
     .btn-upload-pill {
         border: 1px solid #e2d8f3;
         background: #fff;
@@ -265,15 +241,10 @@
         font-size: .8rem;
         font-weight: 600;
         cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
+        display: inline-flex; align-items: center; gap: 6px;
         transition: .15s;
     }
-    .btn-upload-pill:hover {
-        border-color: #7c3aed;
-        color: #7c3aed;
-    }
+    .btn-upload-pill:hover { border-color: #7c3aed; color: #7c3aed; }
     .btn-remove-pill {
         border: 1px solid #fecdd3;
         background: #fff;
@@ -283,19 +254,16 @@
         font-size: .8rem;
         font-weight: 600;
         cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
+        display: inline-flex; align-items: center; gap: 6px;
         transition: .15s;
     }
-    .btn-remove-pill:hover {
-        background: #ffe4e6;
-    }
+    .btn-remove-pill:hover { background: #ffe4e6; }
     .profile-label {
         font-size: .82rem;
         font-weight: 700;
         color: #2b2440;
         margin-bottom: 6px;
+        display: block;
     }
     .profile-input {
         border: 1px solid #eae3f5;
@@ -326,7 +294,7 @@
 @if((int) $nv->trang_thai === 2)
     <div class="alert alert-warning border-0 shadow-sm mb-3" style="border-radius:14px">
         <i class="fas fa-hourglass-half me-2"></i>
-        <strong>Tài khoản đang chờ Admin phê duyệt:</strong> Bạn vui lòng tải lên <strong>Ảnh đại diện (Profile photo)</strong> và <strong>File CV</strong> bên dưới để Quản trị viên duyệt vào danh sách nhân viên chính thức.
+        <strong>Tài khoản đang chờ Admin phê duyệt:</strong> Vui lòng hoàn thiện hồ sơ, tải lên <strong>Ảnh đại diện</strong> và <strong>File CV</strong> bên dưới để Quản trị viên xét duyệt.
     </div>
 @endif
 
@@ -340,7 +308,7 @@
     </div>
 @endif
 
-<!-- BANNER TÍM ĐẬM TRÊN CÙNG (HERO BANNER) -->
+{{-- BANNER HERO TRÊN CÙNG --}}
 <div class="profile-hero">
     <div class="profile-hero-top">
         <div class="profile-hero-left">
@@ -358,12 +326,15 @@
                 <h3 class="hero-name">{{ $nv->ho_ten }}</h3>
                 <div class="hero-role">
                     {{ $nv->chucvu ? $nv->chucvu->ten_chucvu : 'Nhân viên / Ứng viên' }}
-                    <span>&bull; {{ $nv->phongban ? $nv->phongban->ten_phongban : 'HappyTime HR System' }}</span>
+                    <span>&bull; {{ $nv->phongban ? $nv->phongban->ten_phongban : ($currentTenant->ten_dn ?? 'Chưa phân phòng ban') }}</span>
                 </div>
                 <div class="hero-meta">
-                    <span><i class="fas fa-location-dot"></i> Long Xuyên, An Giang</span>
+                    <span><i class="fas fa-building"></i> {{ $currentTenant->ten_dn ?? 'HappyTime SaaS' }}</span>
+                    @if($nv->dia_chi)
+                        <span><i class="fas fa-location-dot"></i> {{ $nv->dia_chi }}</span>
+                    @endif
                     <span><i class="far fa-envelope"></i> {{ $nv->email }}</span>
-                    <span><i class="far fa-calendar"></i> Member since {{ $nv->created_at ? $nv->created_at->format('Y') : '2026' }}</span>
+                    <span><i class="far fa-calendar"></i> Member since {{ $nv->created_at ? $nv->created_at->format('Y') : date('Y') }}</span>
                 </div>
             </div>
         </div>
@@ -375,10 +346,10 @@
                 </a>
             @else
                 <span class="btn-hero-share">
-                    <i class="fas fa-share-nodes"></i> {{ $nv->ma_nv }}
+                    <i class="fas fa-id-badge"></i> {{ $nv->ma_nv }}
                 </span>
             @endif
-            <button type="button" class="btn-hero-edit" onclick="switchTab('edit')">
+            <button type="button" class="btn-hero-edit" onclick="jumpToEditProfile()">
                 <i class="fas fa-pen"></i> Edit Profile
             </button>
         </div>
@@ -398,25 +369,48 @@
             <span>Vai trò</span>
         </div>
         <div class="hero-stat-item">
-            <h4>{{ (int) $nv->trang_thai === 1 ? 'Active' : ((int) $nv->trang_thai === 2 ? 'Pending' : 'Inactive') }}</h4>
-            <span>Trạng thái</span>
+            <h4>{{ $nv->profile_completion }}%</h4>
+            <span>Hoàn thiện hồ sơ</span>
         </div>
     </div>
 </div>
 
-<!-- BỐ CỤC 2 CỘT BÊN DƯỚI -->
+{{-- BỐ CỤC 2 CỘT --}}
 <div class="row g-4">
-    <!-- CỘT TRÁI: SKILLS & ON THE WEB -->
+    {{-- CỘT TRÁI --}}
     <div class="col-lg-4">
+        {{-- THẺ TIẾN ĐỘ HOÀN THIỆN HỒ SƠ --}}
         <div class="profile-card">
-            <div class="profile-card-title">Skills</div>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <div class="profile-card-title mb-0">Mức độ hoàn thiện</div>
+                <span class="badge rounded-pill {{ $nv->profile_completion >= 80 ? 'text-bg-success' : 'text-bg-primary' }}">
+                    {{ $nv->profile_completion }}%
+                </span>
+            </div>
+            <div class="progress mb-2" style="height:8px;border-radius:999px;background:#f3eefc;">
+                <div class="progress-bar" style="width:{{ $nv->profile_completion }}%;background:linear-gradient(90deg,#8b5cf6,#ec4899);border-radius:999px;"></div>
+            </div>
+            <div class="muted" style="font-size:.78rem;">
+                @if($nv->profile_completion >= 100)
+                    <i class="fas fa-circle-check text-success me-1"></i> Hồ sơ cá nhân của bạn đã hoàn thiện 100%!
+                @else
+                    Bổ sung đầy đủ Ảnh đại diện, CV, Giới thiệu, Kỹ năng và Ngày sinh để đạt 100%.
+                @endif
+            </div>
+        </div>
+
+        {{-- KỸ NĂNG & CV --}}
+        <div class="profile-card">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="profile-card-title mb-0">Skills &amp; Chuyên môn</div>
+                <button type="button" class="btn btn-sm btn-link p-0 text-decoration-none" style="font-size:.78rem;color:#7c3aed;" onclick="jumpToEditProfile('inputKyNang')">
+                    <i class="fas fa-pen me-1"></i>Sửa
+                </button>
+            </div>
             <div class="skills-wrap">
-                <span class="skill-tag">{{ $nv->phongban ? $nv->phongban->ten_phongban : 'Nhân sự' }}</span>
-                <span class="skill-tag">{{ $nv->chucvu ? $nv->chucvu->ten_chucvu : 'Nhân viên' }}</span>
-                <span class="skill-tag">Làm việc nhóm</span>
-                <span class="skill-tag">Quản lý thời gian</span>
-                <span class="skill-tag">Tin học văn phòng</span>
-                <span class="skill-tag">Giao tiếp</span>
+                @foreach($nv->skills_list as $skill)
+                    <span class="skill-tag">{{ $skill }}</span>
+                @endforeach
             </div>
 
             <hr class="my-3" style="border-color:#f1ecf8">
@@ -436,11 +430,12 @@
             @endif
         </div>
 
+        {{-- LIÊN HỆ & LIÊN KẾT MẠNG XÃ HỘI --}}
         <div class="profile-card">
-            <div class="profile-card-title">On the Web</div>
+            <div class="profile-card-title">Liên hệ &amp; Trực tuyến</div>
             <div class="web-list">
                 <a href="mailto:{{ $nv->email }}" class="web-item">
-                    <span class="web-icon"><i class="fas fa-globe"></i></span>
+                    <span class="web-icon"><i class="far fa-envelope"></i></span>
                     <span>{{ $nv->email }}</span>
                 </a>
                 <div class="web-item">
@@ -448,38 +443,62 @@
                     <span>{{ $nv->so_dien_thoai ?: 'Chưa cập nhật số điện thoại' }}</span>
                 </div>
                 <div class="web-item">
-                    <span class="web-icon"><i class="fas fa-id-card"></i></span>
-                    <span>Mã nhân viên: <strong>{{ $nv->ma_nv }}</strong></span>
+                    <span class="web-icon"><i class="fas fa-cake-candles"></i></span>
+                    <span>
+                        {{ $nv->ngay_sinh ? $nv->ngay_sinh->format('d/m/Y') : 'Chưa cập nhật ngày sinh' }}
+                        · {{ $nv->gioi_tinh_label }}
+                    </span>
                 </div>
                 <div class="web-item">
-                    <span class="web-icon"><i class="fas fa-building"></i></span>
-                    <span>{{ $nv->phongban ? $nv->phongban->ten_phongban : 'Chưa phân phòng ban' }}</span>
+                    <span class="web-icon"><i class="fas fa-location-dot"></i></span>
+                    <span>{{ $nv->dia_chi ? ($nv->dia_chi . ', ' . ($nv->quoc_gia ?: 'Việt Nam')) : 'Chưa cập nhật địa chỉ' }}</span>
                 </div>
-                <div class="web-item">
-                    <span class="web-icon"><i class="fas fa-briefcase"></i></span>
-                    <span>{{ $nv->chucvu ? $nv->chucvu->ten_chucvu : 'Chưa phân chức vụ' }}</span>
-                </div>
+                @if($nv->linkedin_url)
+                    <a href="{{ $nv->linkedin_url }}" target="_blank" rel="noopener" class="web-item">
+                        <span class="web-icon"><i class="fab fa-linkedin-in"></i></span>
+                        <span class="text-truncate">{{ $nv->linkedin_url }}</span>
+                    </a>
+                @endif
+                @if($nv->website_url)
+                    <a href="{{ $nv->website_url }}" target="_blank" rel="noopener" class="web-item">
+                        <span class="web-icon"><i class="fas fa-globe"></i></span>
+                        <span class="text-truncate">{{ $nv->website_url }}</span>
+                    </a>
+                @endif
             </div>
         </div>
     </div>
 
-    <!-- CỘT PHẢI: OVERVIEW / EDIT PROFILE / PASSWORD -->
+    {{-- CỘT PHẢI: OVERVIEW / EDIT PROFILE / PASSWORD --}}
     <div class="col-lg-8">
-        <div class="profile-card">
-            <!-- Thanh chuyển Tab -->
+        <div class="profile-card" id="profileWorkspaceCard">
             <div class="profile-tabs">
-                <button type="button" class="profile-tab-btn" id="tabBtn-overview" onclick="switchTab('overview')">Overview</button>
-                <button type="button" class="profile-tab-btn active" id="tabBtn-edit" onclick="switchTab('edit')">Edit Profile</button>
-                <button type="button" class="profile-tab-btn" id="tabBtn-password" onclick="switchTab('password')">Password</button>
+                <button type="button" class="profile-tab-btn" id="tabBtn-overview" onclick="switchTab('overview')">
+                    <i class="fas fa-id-card-clip me-1"></i> Overview
+                </button>
+                <button type="button" class="profile-tab-btn active" id="tabBtn-edit" onclick="switchTab('edit')">
+                    <i class="fas fa-user-pen me-1"></i> Edit Profile
+                </button>
+                <button type="button" class="profile-tab-btn" id="tabBtn-password" onclick="switchTab('password')">
+                    <i class="fas fa-lock me-1"></i> Đổi mật khẩu
+                </button>
             </div>
 
-            <!-- TAB 1: OVERVIEW -->
+            {{-- TAB 1: OVERVIEW --}}
             <div id="tabPane-overview" style="display:none">
-                <h6 class="fw-bold mb-2">Giới thiệu hồ sơ</h6>
-                <p class="text-muted small mb-4">
-                    Hồ sơ nhân sự của <strong>{{ $nv->ho_ten }}</strong> ({{ $nv->ma_nv }}) thuộc hệ thống Quản lý Nhân sự & Phân ca <strong>HappyTime</strong>.
-                </p>
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="fw-bold mb-0">Giới thiệu bản thân (About)</h6>
+                    <button type="button" class="btn btn-sm btn-light rounded-pill fw-semibold" onclick="jumpToEditProfile()">
+                        <i class="fas fa-pen me-1 text-primary"></i> Chỉnh sửa hồ sơ
+                    </button>
+                </div>
+                <div class="p-3 rounded-3 mb-4" style="background:#faf8ff;border:1px solid #eee7f8;">
+                    <p class="mb-0 small" style="line-height:1.65;color:#3f3759;">
+                        {{ $nv->gioi_thieu ?: ('Nhân sự ' . $nv->ho_ten . ' (' . $nv->ma_nv . ') đang công tác tại ' . ($currentTenant->ten_dn ?? 'doanh nghiệp') . '. Nhấn Chỉnh sửa hồ sơ để cập nhật lời giới thiệu bản thân.') }}
+                    </p>
+                </div>
 
+                <h6 class="fw-bold mb-3">Thông tin chi tiết</h6>
                 <div class="row g-3">
                     <div class="col-sm-6">
                         <div class="p-3 rounded-3" style="background:#f8f5fd">
@@ -495,7 +514,7 @@
                     </div>
                     <div class="col-sm-6">
                         <div class="p-3 rounded-3" style="background:#f8f5fd">
-                            <div class="small text-muted">Email</div>
+                            <div class="small text-muted">Email công việc</div>
                             <div class="fw-bold">{{ $nv->email }}</div>
                         </div>
                     </div>
@@ -503,6 +522,20 @@
                         <div class="p-3 rounded-3" style="background:#f8f5fd">
                             <div class="small text-muted">Số điện thoại</div>
                             <div class="fw-bold">{{ $nv->so_dien_thoai ?: 'Chưa cập nhật' }}</div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="p-3 rounded-3" style="background:#f8f5fd">
+                            <div class="small text-muted">Ngày sinh &amp; Giới tính</div>
+                            <div class="fw-bold">
+                                {{ $nv->ngay_sinh ? $nv->ngay_sinh->format('d/m/Y') : '—' }} · {{ $nv->gioi_tinh_label }}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="p-3 rounded-3" style="background:#f8f5fd">
+                            <div class="small text-muted">Địa chỉ</div>
+                            <div class="fw-bold">{{ $nv->dia_chi ? ($nv->dia_chi . ', ' . ($nv->quoc_gia ?: 'Việt Nam')) : 'Chưa cập nhật' }}</div>
                         </div>
                     </div>
                     <div class="col-sm-6">
@@ -520,12 +553,12 @@
                 </div>
             </div>
 
-            <!-- TAB 2: EDIT PROFILE (MẶC ĐỊNH HIỂN THỊ GIỐNG ẢNH MẪU) -->
+            {{-- TAB 2: EDIT PROFILE HOÀN CHỈNH --}}
             <div id="tabPane-edit">
                 <form action="{{ route('hoso.update') }}" method="POST" enctype="multipart/form-data">
                     @csrf
 
-                    <!-- Khung Profile photo viền nét đứt -->
+                    {{-- UPLOAD ẢNH ĐẠI DIỆN --}}
                     <div class="photo-upload-box">
                         <div class="photo-preview">
                             @if($nv->anh_dai_dien)
@@ -536,19 +569,19 @@
                             @endif
                         </div>
                         <div class="flex-grow-1">
-                            <div class="fw-bold" style="font-size:.92rem">Profile photo</div>
+                            <div class="fw-bold" style="font-size:.92rem">Ảnh đại diện (Profile Photo)</div>
                             <div class="text-muted" style="font-size:.78rem;margin-bottom:10px">
-                                PNG, JPG hoặc WEBP, khuyến nghị tối thiểu 400x400px (tối đa 4MB).
+                                Hỗ trợ PNG, JPG hoặc WEBP, khuyến nghị ảnh vuông tối thiểu 400x400px (tối đa 4MB).
                             </div>
                             <div class="d-flex align-items-center gap-2 flex-wrap">
                                 <label for="avatarInput" class="btn-upload-pill">
-                                    <i class="fas fa-arrow-up-from-bracket"></i> Upload
+                                    <i class="fas fa-arrow-up-from-bracket"></i> Chọn ảnh mới
                                 </label>
                                 <input type="file" id="avatarInput" name="anh_dai_dien" accept="image/*" class="d-none" onchange="previewSelectedAvatar(this)">
 
                                 @if($nv->anh_dai_dien)
-                                    <button type="submit" name="remove_avatar" value="1" class="btn-remove-pill" onclick="return confirm('Xóa ảnh đại diện hiện tại?')">
-                                        <i class="far fa-trash-can"></i> Remove
+                                    <button type="submit" name="remove_avatar" value="1" formnovalidate class="btn-remove-pill" onclick="return confirm('Xóa ảnh đại diện hiện tại?')">
+                                        <i class="far fa-trash-can"></i> Xóa ảnh
                                     </button>
                                 @endif
                                 <span id="selectedAvatarName" class="small text-success fw-semibold ms-1"></span>
@@ -556,66 +589,139 @@
                         </div>
                     </div>
 
-                    <!-- Các trường thông tin cá nhân giống bố cục 2 ảnh mẫu -->
                     <div class="row g-3">
+                        {{-- HỌ TÊN & SỐ ĐIỆN THOẠI --}}
                         <div class="col-md-6">
-                            <label class="profile-label">Full Name</label>
-                            <input type="text" name="ho_ten" value="{{ old('ho_ten', $nv->ho_ten) }}" class="profile-input" required>
+                            <label class="profile-label">Họ và tên (Full Name) <span class="text-danger">*</span></label>
+                            <input type="text" id="inputHoTen" name="ho_ten" value="{{ old('ho_ten', $nv->ho_ten) }}" class="profile-input" required>
                         </div>
                         <div class="col-md-6">
-                            <label class="profile-label">Job Title</label>
-                            <input type="text" value="{{ $nv->chucvu ? $nv->chucvu->ten_chucvu : 'Nhân viên (' . $nv->roleLabel() . ')' }}" class="profile-input" readonly>
+                            <label class="profile-label">Số điện thoại (Phone)</label>
+                            <input type="text" name="so_dien_thoai" value="{{ old('so_dien_thoai', $nv->so_dien_thoai) }}" class="profile-input" placeholder="VD: 0909123456">
                         </div>
 
+                        {{-- NGÀY SINH & GIỚI TÍNH --}}
+                        <div class="col-md-6">
+                            <label class="profile-label">Ngày sinh (Date of Birth)</label>
+                            <input type="date" name="ngay_sinh" value="{{ old('ngay_sinh', $nv->ngay_sinh ? $nv->ngay_sinh->format('Y-m-d') : '') }}" class="profile-input">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="profile-label">Giới tính (Gender)</label>
+                            @php $gt = old('gioi_tinh', $nv->gioi_tinh ?? ''); @endphp
+                            <select name="gioi_tinh" class="profile-input">
+                                <option value="">-- Chọn giới tính --</option>
+                                <option value="Nam" {{ $gt === 'Nam' ? 'selected' : '' }}>Nam</option>
+                                <option value="Nu" {{ $gt === 'Nu' ? 'selected' : '' }}>Nữ</option>
+                                <option value="Khac" {{ $gt === 'Khac' ? 'selected' : '' }}>Khác</option>
+                            </select>
+                        </div>
+
+                        {{-- PHÒNG BAN & CHỨC VỤ (Admin được chỉnh trực tiếp, NV xem readonly) --}}
+                        @if(auth()->user()->isAdmin())
+                            <div class="col-md-6">
+                                <label class="profile-label">Phòng ban (Department)</label>
+                                <select name="phongban_id" class="profile-input">
+                                    <option value="">-- Chọn phòng ban --</option>
+                                    @foreach($phongbans ?? [] as $pb)
+                                        <option value="{{ $pb->id }}" {{ (string) old('phongban_id', $nv->phongban_id) === (string) $pb->id ? 'selected' : '' }}>
+                                            {{ $pb->ten_phongban }} ({{ $pb->ma_phongban }})
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="profile-label">Chức vụ (Job Title)</label>
+                                <select name="chucvu_id" class="profile-input">
+                                    <option value="">-- Chọn chức vụ --</option>
+                                    @foreach($chucvus ?? [] as $cv)
+                                        <option value="{{ $cv->id }}" {{ (string) old('chucvu_id', $nv->chucvu_id) === (string) $cv->id ? 'selected' : '' }}>
+                                            {{ $cv->ten_chucvu }} (Hệ số x{{ number_format($cv->he_so_luong, 1) }})
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        @else
+                            <div class="col-md-6">
+                                <label class="profile-label">Phòng ban (Department)</label>
+                                <input type="text" value="{{ $nv->phongban ? $nv->phongban->ten_phongban : 'Chưa phân phòng ban' }}" class="profile-input" readonly>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="profile-label">Chức vụ (Job Title)</label>
+                                <input type="text" value="{{ $nv->chucvu ? $nv->chucvu->ten_chucvu : ('Nhân viên (' . $nv->roleLabel() . ')') }}" class="profile-input" readonly>
+                            </div>
+                        @endif
+
+                        {{-- GIỚI THIỆU BẢN THÂN (ABOUT) --}}
                         <div class="col-12">
-                            <label class="profile-label">About</label>
-                            <textarea name="ghi_chu_ho_so" rows="3" class="profile-input" readonly>Nhân sự tại hệ thống quản lý & phân ca HappyTime.</textarea>
+                            <label class="profile-label">Giới thiệu bản thân (About / Bio)</label>
+                            <textarea name="gioi_thieu" rows="3" class="profile-input" placeholder="Giới thiệu ngắn gọn về kinh nghiệm, mục tiêu công việc và thế mạnh chuyên môn của bạn...">{{ old('gioi_thieu', $nv->gioi_thieu) }}</textarea>
                         </div>
 
-                        <div class="col-md-6">
-                            <label class="profile-label">Company / Department</label>
-                            <input type="text" value="{{ $nv->phongban ? $nv->phongban->ten_phongban : 'HappyTime - Chưa xếp phòng ban' }}" class="profile-input" readonly>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="profile-label">Country</label>
-                            <input type="text" value="Vietnam" class="profile-input" readonly>
-                        </div>
-
+                        {{-- KỸ NĂNG CHUYÊN MÔN --}}
                         <div class="col-12">
-                            <label class="profile-label">Address</label>
-                            <input type="text" value="Long Xuyên, An Giang, Việt Nam" class="profile-input" readonly>
+                            <label class="profile-label">Kỹ năng chuyên môn (Skills — phân cách bằng dấu phẩy)</label>
+                            <input type="text" id="inputKyNang" name="ky_nang" value="{{ old('ky_nang', $nv->ky_nang) }}" class="profile-input" placeholder="VD: Laravel, PHP, MySQL, Quản trị nhân sự, Giao tiếp">
+                            <div class="d-flex align-items-center gap-1 flex-wrap mt-2">
+                                <span class="muted me-1" style="font-size:.74rem;">Thêm nhanh:</span>
+                                @foreach(['Laravel', 'PHP', 'MySQL', 'Excel', 'Quản lý dự án', 'Giao tiếp', 'Làm việc nhóm'] as $suggested)
+                                    <button type="button" class="quick-skill-chip" onclick="appendSkill('{{ $suggested }}')">+ {{ $suggested }}</button>
+                                @endforeach
+                            </div>
                         </div>
 
-                        <div class="col-md-6">
-                            <label class="profile-label">Phone</label>
-                            <input type="text" name="so_dien_thoai" value="{{ old('so_dien_thoai', $nv->so_dien_thoai) }}" class="profile-input" placeholder="Nhập số điện thoại...">
+                        {{-- ĐỊA CHỈ & QUỐC GIA --}}
+                        <div class="col-md-8">
+                            <label class="profile-label">Địa chỉ liên hệ (Address)</label>
+                            <input type="text" name="dia_chi" value="{{ old('dia_chi', $nv->dia_chi) }}" class="profile-input" placeholder="VD: Số 18 Ung Văn Khiêm, Long Xuyên, An Giang">
                         </div>
-                        <div class="col-md-6">
-                            <label class="profile-label">Email</label>
-                            <input type="email" value="{{ $nv->email }}" class="profile-input" readonly>
+                        <div class="col-md-4">
+                            <label class="profile-label">Quốc gia (Country)</label>
+                            <input type="text" name="quoc_gia" value="{{ old('quoc_gia', $nv->quoc_gia ?: 'Việt Nam') }}" class="profile-input">
                         </div>
 
+                        {{-- EMAIL & LIÊN KẾT MẠNG XÃ HỘI --}}
+                        <div class="col-md-6">
+                            <label class="profile-label">Email tài khoản</label>
+                            <input type="email" name="email" value="{{ old('email', $nv->email) }}" class="profile-input" {{ auth()->user()->isAdmin() ? '' : 'readonly' }}>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="profile-label">LinkedIn URL</label>
+                            <input type="text" name="linkedin_url" value="{{ old('linkedin_url', $nv->linkedin_url) }}" class="profile-input" placeholder="linkedin.com/in/username">
+                        </div>
+
+                        <div class="col-md-12">
+                            <label class="profile-label">Website / Portfolio / GitHub cá nhân</label>
+                            <input type="text" name="website_url" value="{{ old('website_url', $nv->website_url) }}" class="profile-input" placeholder="github.com/username hoặc portfolio.vn">
+                        </div>
+
+                        {{-- CV / RESUME --}}
                         <div class="col-12">
                             <label class="profile-label">CV / Resume đính kèm (PDF, DOC, DOCX, Ảnh - Tối đa 10MB)</label>
                             <input type="file" name="cv_file" accept=".pdf,.doc,.docx,image/*" class="profile-input">
                             @if($nv->cv_file)
-                                <div class="mt-2 small">
-                                    <i class="fas fa-check-circle text-success me-1"></i>
-                                    Đã tải lên: <a href="{{ asset($nv->cv_file) }}" target="_blank" class="fw-semibold text-decoration-none">{{ basename($nv->cv_file) }}</a>
+                                <div class="mt-2 d-flex align-items-center justify-content-between flex-wrap gap-2 p-2 px-3 rounded-3" style="background:#f8f5fd;">
+                                    <div class="small">
+                                        <i class="fas fa-check-circle text-success me-1"></i>
+                                        Tệp hiện tại: <a href="{{ asset($nv->cv_file) }}" target="_blank" class="fw-semibold text-decoration-none">{{ basename($nv->cv_file) }}</a>
+                                    </div>
+                                    <button type="submit" name="remove_cv" value="1" formnovalidate class="btn btn-sm btn-outline-danger rounded-pill py-0 px-2" style="font-size:.75rem;" onclick="return confirm('Xóa tệp CV đính kèm hiện tại?')">
+                                        <i class="far fa-trash-can me-1"></i> Xóa CV
+                                    </button>
                                 </div>
                             @endif
                         </div>
                     </div>
 
-                    <div class="mt-4 d-flex justify-content-end gap-2">
+                    <div class="mt-4 pt-3 border-top d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <span class="muted small"><i class="fas fa-shield-halved text-primary me-1"></i>Dữ liệu được xác thực qua FormRequest &amp; lưu cô lập theo doanh nghiệp</span>
                         <button type="submit" class="btn-create border-0 px-4 py-2">
-                            <i class="fas fa-floppy-disk me-1"></i> Save Changes
+                            <i class="fas fa-floppy-disk me-1"></i> Lưu thay đổi (Save Changes)
                         </button>
                     </div>
                 </form>
             </div>
 
-            <!-- TAB 3: PASSWORD (ĐỔI MẬT KHẨU) -->
+            {{-- TAB 3: PASSWORD --}}
             <div id="tabPane-password" style="display:none">
                 <form action="{{ route('hoso.update') }}" method="POST">
                     @csrf
@@ -651,7 +757,7 @@
 @section('scripts')
 <script>
     document.addEventListener('DOMContentLoaded', function() {
-        var activeTab = @json(session('active_tab', 'edit'));
+        var activeTab = @json(session('active_tab', $errors->any() ? 'edit' : 'edit'));
         if (['overview', 'edit', 'password'].includes(activeTab)) {
             switchTab(activeTab);
         }
@@ -662,6 +768,32 @@
             document.getElementById('tabPane-' + name).style.display = (name === tabName) ? 'block' : 'none';
             document.getElementById('tabBtn-' + name).classList.toggle('active', name === tabName);
         });
+    }
+
+    function jumpToEditProfile(focusId) {
+        switchTab('edit');
+        var card = document.getElementById('profileWorkspaceCard');
+        if (card) {
+            card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            card.classList.add('highlight-pulse');
+            setTimeout(function() { card.classList.remove('highlight-pulse'); }, 1200);
+        }
+        var target = document.getElementById(focusId || 'inputHoTen');
+        if (target) {
+            setTimeout(function() { target.focus(); }, 300);
+        }
+    }
+
+    function appendSkill(skillName) {
+        var input = document.getElementById('inputKyNang');
+        if (!input) return;
+        var current = input.value.split(',').map(function(s) { return s.trim(); }).filter(Boolean);
+        var exists = current.some(function(s) { return s.toLowerCase() === skillName.toLowerCase(); });
+        if (!exists) {
+            current.push(skillName);
+            input.value = current.join(', ');
+        }
+        input.focus();
     }
 
     function previewSelectedAvatar(input) {

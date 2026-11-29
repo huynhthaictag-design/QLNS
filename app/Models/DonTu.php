@@ -2,14 +2,18 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 
 class DonTu extends Model
 {
+    use BelongsToTenant;
+
     protected $table = 'dontu';
     public $timestamps = false;
 
     protected $fillable = [
+        'doanhnghiep_id',
         'nhanvien_id',
         'loai_don',
         'ngay_nop',

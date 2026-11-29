@@ -7,6 +7,7 @@ use App\Models\CaLamViec;
 use App\Models\PhanCa;
 use App\Models\PhongBan;
 use App\Models\User;
+use App\Services\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -71,7 +72,6 @@ class PhanCaController extends Controller
         $caLamViecs = CaLamViec::orderBy('gio_bat_dau')->get();
         $phongBans = PhongBan::orderBy('ten_phongban')->get();
 
-        // Thống kê nhanh cho tuần đang xem
         $tongCaTuan = 0;
         $tongGioTuan = 0;
         $soNvCoLich = 0;
@@ -128,19 +128,30 @@ class PhanCaController extends Controller
 
     public function store(Request $request)
     {
+        $tenantId = app(TenantContext::class)->id();
+        $tenant = app(TenantContext::class)->tenant();
+
         $data = $request->validate([
             'nhanvien_id' => [
                 'required',
-                Rule::exists('nhanvien', 'id')->where('trang_thai', 1),
+                Rule::exists('nhanvien', 'id')->where(function ($q) use ($tenantId) {
+                    return $q->where('doanhnghiep_id', $tenantId)->where('trang_thai', 1);
+                }),
             ],
-            'calamviec_id' => 'required|exists:calamviec,id',
+            'calamviec_id' => [
+                'required',
+                Rule::exists('calamviec', 'id')->where(function ($q) use ($tenantId) {
+                    return $q->where('doanhnghiep_id', $tenantId);
+                }),
+            ],
             'ngay_lam_viec' => 'nullable|date',
             'ngay_lam_viecs' => 'nullable|array',
             'ngay_lam_viecs.*' => 'date',
             'ghi_chu' => 'nullable|string|max:255',
             'send_email' => 'nullable',
         ], [
-            'nhanvien_id.exists' => 'Chỉ có thể phân ca cho nhân viên đang hoạt động.',
+            'nhanvien_id.exists' => 'Chỉ có thể phân ca cho nhân viên đang hoạt động thuộc doanh nghiệp của bạn.',
+            'calamviec_id.exists' => 'Ca làm việc không thuộc doanh nghiệp hiện tại.',
         ]);
 
         $dates = [];
@@ -181,17 +192,18 @@ class PhanCaController extends Controller
             return back()->with('error', 'Nhân viên đã được phân ca này vào (các) ngày đã chọn.');
         }
 
-        // Gửi email thông báo lịch làm việc nếu quản lý chọn
         if ($request->boolean('send_email')) {
             $nv = User::find($data['nhanvien_id']);
             $ca = CaLamViec::find($data['calamviec_id']);
+            $companyName = $tenant ? $tenant->ten_dn : 'HappyTime QLNS';
             if ($nv && $nv->email && $ca) {
                 try {
                     Mail::to($nv->email)->send(new ThongBaoNhanSuMail(
-                        'Thông báo lịch phân ca mới - HappyTime QLNS',
+                        "Thông báo lịch phân ca mới - {$companyName}",
                         $nv->ho_ten,
-                        'Bạn vừa được quản lý phân công lịch làm việc mới trên hệ thống HappyTime.',
+                        "Bạn vừa được quản lý tại {$companyName} phân công lịch làm việc mới.",
                         [
+                            'Doanh nghiệp' => $companyName,
                             'Ca làm việc' => $ca->ten_ca . ' (' . Carbon::parse($ca->gio_bat_dau)->format('H:i') . ' - ' . Carbon::parse($ca->gio_ket_thuc)->format('H:i') . ')',
                             'Ngày áp dụng' => implode(', ', $createdDates),
                             'Ghi chú' => $data['ghi_chu'] ?: 'Không có',
@@ -273,7 +285,9 @@ class PhanCaController extends Controller
         }])->where('trang_thai', 1)->orderBy('ho_ten')->get();
 
         $dayNames = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
-        $filename = 'lich-phan-ca-' . $weekStart->format('Y-m-d') . '.csv';
+        $tenant = app(TenantContext::class)->tenant();
+        $prefix = $tenant ? strtolower($tenant->ma_dn) . '-' : '';
+        $filename = $prefix . 'lich-phan-ca-' . $weekStart->format('Y-m-d') . '.csv';
 
         return response()->streamDownload(function () use ($nhanViens, $days, $dayNames) {
             $out = fopen('php://output', 'w');

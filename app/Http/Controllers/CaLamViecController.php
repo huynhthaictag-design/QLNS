@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\CaLamViec;
 use App\Models\PhanCa;
+use App\Services\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class CaLamViecController extends Controller
 {
@@ -21,8 +23,17 @@ class CaLamViecController extends Controller
 
     public function store(Request $request)
     {
+        $tenantId = app(TenantContext::class)->id();
+
         $data = $request->validate([
-            'ma_ca' => 'required|string|max:20|unique:calamviec,ma_ca',
+            'ma_ca' => [
+                'required',
+                'string',
+                'max:20',
+                Rule::unique('calamviec', 'ma_ca')->where(function ($q) use ($tenantId) {
+                    return $q->where('doanhnghiep_id', $tenantId);
+                }),
+            ],
             'ten_ca' => 'required|string|max:100',
             'gio_bat_dau' => 'required',
             'gio_ket_thuc' => 'required',
@@ -30,7 +41,7 @@ class CaLamViecController extends Controller
             'mau_nhan' => 'required|string|max:10',
         ], [
             'ma_ca.required' => 'Vui lòng nhập mã ca.',
-            'ma_ca.unique' => 'Mã ca đã tồn tại.',
+            'ma_ca.unique' => 'Mã ca đã tồn tại trong doanh nghiệp của bạn.',
             'ten_ca.required' => 'Vui lòng nhập tên ca.',
         ]);
 
@@ -48,9 +59,19 @@ class CaLamViecController extends Controller
     public function update(Request $request, $id)
     {
         $ca = CaLamViec::findOrFail($id);
+        $tenantId = app(TenantContext::class)->id();
 
         $data = $request->validate([
-            'ma_ca' => 'required|string|max:20|unique:calamviec,ma_ca,' . $ca->id,
+            'ma_ca' => [
+                'required',
+                'string',
+                'max:20',
+                Rule::unique('calamviec', 'ma_ca')
+                    ->where(function ($q) use ($tenantId) {
+                        return $q->where('doanhnghiep_id', $tenantId);
+                    })
+                    ->ignore($ca->id),
+            ],
             'ten_ca' => 'required|string|max:100',
             'gio_bat_dau' => 'required',
             'gio_ket_thuc' => 'required',

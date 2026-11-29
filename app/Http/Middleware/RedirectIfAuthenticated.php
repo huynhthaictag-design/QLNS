@@ -8,14 +8,6 @@ use Illuminate\Support\Facades\Auth;
 
 class RedirectIfAuthenticated
 {
-    /**
-     * Handle an incoming request.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \Closure(\Illuminate\Http\Request): (\Illuminate\Http\Response|\Illuminate\Http\RedirectResponse)  $next
-     * @param  string|null  ...$guards
-     * @return \Illuminate\Http\Response|\Illuminate\Http\RedirectResponse
-     */
     public function handle(Request $request, Closure $next, ...$guards)
     {
         $guards = empty($guards) ? [null] : $guards;
@@ -32,15 +24,15 @@ class RedirectIfAuthenticated
                     return $next($request);
                 }
 
+                if ($user && method_exists($user, 'isSuperAdmin') && $user->isSuperAdmin()) {
+                    return redirect()->route('superadmin.dashboard');
+                }
+
                 if ($user && (int) $user->trang_thai === 2) {
                     return redirect()->route('hoso.index');
                 }
 
-                $home = ($user && method_exists($user, 'canManage') && $user->canManage())
-                    ? route('nhanvien.index')
-                    : route('phanca.index');
-
-                return redirect($home);
+                return redirect()->route('dashboard.index');
             }
         }
 

@@ -2,14 +2,23 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 
 class PhanCa extends Model
 {
+    use BelongsToTenant;
+
     protected $table = 'phanca';
     public $timestamps = false;
 
-    protected $fillable = ['nhanvien_id', 'calamviec_id', 'ngay_lam_viec', 'ghi_chu'];
+    protected $fillable = [
+        'doanhnghiep_id',
+        'nhanvien_id',
+        'calamviec_id',
+        'ngay_lam_viec',
+        'ghi_chu',
+    ];
 
     public function nhanVien()
     {

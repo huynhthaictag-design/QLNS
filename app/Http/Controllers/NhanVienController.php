@@ -2,29 +2,32 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\UpdateProfileRequest;
 use App\Mail\ThongBaoNhanSuMail;
 use App\Models\ChucVu;
 use App\Models\NhanVien;
+use App\Models\PhanCa;
 use App\Models\PhongBan;
+use App\Models\User;
+use App\Notifications\SystemActivityNotification;
+use App\Services\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class NhanVienController extends Controller
 {
-    /**
-     * Danh sách nhân viên chính thức (CHỈ hiển thị tài khoản đã duyệt, không lấy trang_thai = 2)
-     */
     public function index(Request $request)
     {
         $status = $request->get('status', 'all');
         $q = trim((string) $request->get('q', ''));
         $role = $request->get('role', '');
 
-        // Chỉ lấy những tài khoản không nằm trong trạng thái Đợi duyệt (2)
         $query = NhanVien::with(['phongban', 'chucvu'])->where('trang_thai', '!=', 2);
 
         if ($status === 'active') {
@@ -58,9 +61,6 @@ class NhanVienController extends Controller
         return view('nhanvien.index', compact('danhsachNV', 'stats', 'status', 'q', 'role'));
     }
 
-    /**
-     * Xuất danh sách nhân viên ra file CSV/Excel (mở trực tiếp bằng Microsoft Excel chuẩn UTF-8)
-     */
     public function exportExcel()
     {
         $rows = NhanVien::with(['phongban', 'chucvu'])
@@ -68,7 +68,9 @@ class NhanVienController extends Controller
             ->orderBy('id')
             ->get();
 
-        $filename = 'danh-sach-nhan-vien-' . date('Y-m-d') . '.csv';
+        $tenant = app(TenantContext::class)->tenant();
+        $prefix = $tenant ? strtolower($tenant->ma_dn) . '-' : '';
+        $filename = $prefix . 'danh-sach-nhan-vien-' . date('Y-m-d') . '.csv';
 
         return response()->streamDownload(function () use ($rows) {
             $out = fopen('php://output', 'w');
@@ -93,27 +95,35 @@ class NhanVienController extends Controller
         ]);
     }
 
-    /**
-     * Tải file mẫu CSV để nhập danh sách nhân viên
-     */
     public function downloadTemplate()
     {
+        $firstPb = PhongBan::orderBy('id')->first();
+        $firstCv = ChucVu::orderBy('id')->first();
+        $tenant = app(TenantContext::class)->tenant();
+        $domain = $tenant ? ($tenant->slug . '.vn') : 'congty.vn';
+
         $filename = 'mau-nhap-nhan-vien.csv';
 
-        return response()->streamDownload(function () {
+        return response()->streamDownload(function () use ($firstPb, $firstCv, $domain) {
             $out = fopen('php://output', 'w');
             fprintf($out, chr(0xEF) . chr(0xBB) . chr(0xBF));
             fputcsv($out, ['ma_nv', 'ho_ten', 'email', 'so_dien_thoai', 'phongban_id', 'chucvu_id', 'vai_tro', 'mat_khau']);
-            fputcsv($out, ['NV010', 'Nguyễn Văn A', 'nva@happytime.vn', '0901234567', '1', '2', 'Employee', '123456']);
+            fputcsv($out, [
+                'NV010',
+                'Nguyễn Văn A',
+                'nva@' . $domain,
+                '0901234567',
+                $firstPb ? (string) $firstPb->id : '',
+                $firstCv ? (string) $firstCv->id : '',
+                'Employee',
+                '123456',
+            ]);
             fclose($out);
         }, $filename, [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
     }
 
-    /**
-     * Nhập danh sách nhân viên hàng loạt từ file CSV (Excel Save As CSV UTF-8)
-     */
     public function importExcel(Request $request)
     {
         $request->validate([
@@ -123,6 +133,7 @@ class NhanVienController extends Controller
             'file_excel.mimes' => 'Vui lòng sử dụng file CSV (UTF-8) xuất từ Excel hoặc file mẫu.',
         ]);
 
+        $tenant = app(TenantContext::class)->tenant();
         $path = $request->file('file_excel')->getRealPath();
         $handle = fopen($path, 'r');
         if (!$handle) {
@@ -135,7 +146,6 @@ class NhanVienController extends Controller
             return back()->with('error', 'Tập tin trống.');
         }
 
-        // Xóa UTF-8 BOM nếu có ở cột đầu tiên
         $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', (string) $header[0]);
         $header = array_map(function ($h) {
             return strtolower(trim((string) $h));
@@ -143,11 +153,18 @@ class NhanVienController extends Controller
 
         $imported = 0;
         $skipped = 0;
+        $quotaStopped = false;
 
         while (($row = fgetcsv($handle)) !== false) {
             if (count($row) < 3) {
                 continue;
             }
+
+            if ($tenant && !$tenant->canAddEmployee(1)) {
+                $quotaStopped = true;
+                break;
+            }
+
             $assoc = [];
             foreach ($header as $idx => $col) {
                 $assoc[$col] = isset($row[$idx]) ? trim((string) $row[$idx]) : '';
@@ -162,7 +179,10 @@ class NhanVienController extends Controller
                 continue;
             }
 
-            if (NhanVien::where('ma_nv', $maNv)->orWhere('email', $email)->exists()) {
+            // ma_nv kiểm tra trong nội bộ công ty; email kiểm tra toàn nền tảng
+            $dupMaNv = NhanVien::where('ma_nv', $maNv)->exists();
+            $dupEmail = User::withoutGlobalScopes()->where('email', $email)->exists();
+            if ($dupMaNv || $dupEmail) {
                 $skipped++;
                 continue;
             }
@@ -175,6 +195,7 @@ class NhanVienController extends Controller
                 $vaiTro = 'Employee';
             }
 
+            // PhongBan & ChucVu tự động cô lập theo doanh nghiệp nhờ Global Scope
             $pbId = !empty($assoc['phongban_id']) && PhongBan::where('id', $assoc['phongban_id'])->exists()
                 ? (int) $assoc['phongban_id']
                 : null;
@@ -198,13 +219,17 @@ class NhanVienController extends Controller
 
         fclose($handle);
 
-        return redirect()->route('nhanvien.index')
-            ->with('status', "Đã nhập thành công {$imported} nhân viên" . ($skipped > 0 ? " (bỏ qua {$skipped} dòng trùng hoặc không hợp lệ)." : '.'));
+        $msg = "Đã nhập thành công {$imported} nhân viên";
+        if ($skipped > 0) {
+            $msg .= " (bỏ qua {$skipped} dòng trùng hoặc không hợp lệ)";
+        }
+        if ($quotaStopped && $tenant) {
+            $msg .= ". Đã dừng sớm do chạm giới hạn {$tenant->gioi_han_nv} nhân sự của gói {$tenant->goi_cuoc}";
+        }
+
+        return redirect()->route('nhanvien.index')->with('status', $msg . '.');
     }
 
-    /**
-     * Tab Duyệt nhân viên (Danh sách tài khoản đăng ký đang đợi duyệt: trang_thai = 2)
-     */
     public function pending(Request $request)
     {
         $q = trim((string) $request->get('q', ''));
@@ -226,16 +251,30 @@ class NhanVienController extends Controller
         return view('nhanvien.pending', compact('pendingUsers', 'phongbans', 'chucvus', 'q'));
     }
 
-    /**
-     * Duyệt tài khoản -> Chuyển thành nhân viên chính thức (trang_thai = 1)
-     */
     public function approve(Request $request, $id)
     {
         $nv = NhanVien::where('trang_thai', 2)->findOrFail($id);
+        $tenantId = app(TenantContext::class)->id();
+        $tenant = app(TenantContext::class)->tenant();
+
+        if ($tenant && !$tenant->canAddEmployee(1)) {
+            return redirect()->route('nhanvien.pending')
+                ->with('error', "Doanh nghiệp đã đạt giới hạn tối đa {$tenant->gioi_han_nv} nhân sự chính thức của gói {$tenant->goi_cuoc}. Vui lòng nâng cấp gói SaaS để duyệt thêm.");
+        }
 
         $request->validate([
-            'phongban_id' => 'nullable|exists:phongban,id',
-            'chucvu_id' => 'nullable|exists:chucvu,id',
+            'phongban_id' => [
+                'nullable',
+                Rule::exists('phongban', 'id')->where(function ($q) use ($tenantId) {
+                    return $q->where('doanhnghiep_id', $tenantId);
+                }),
+            ],
+            'chucvu_id' => [
+                'nullable',
+                Rule::exists('chucvu', 'id')->where(function ($q) use ($tenantId) {
+                    return $q->where('doanhnghiep_id', $tenantId);
+                }),
+            ],
             'vai_tro' => 'nullable|in:Admin,Manager,Employee',
         ]);
 
@@ -254,17 +293,18 @@ class NhanVienController extends Controller
             $nv->vai_tro = $request->vai_tro;
         }
 
-        $nv->trang_thai = 1; // Chính thức được duyệt
+        $nv->trang_thai = 1;
         $nv->save();
 
-        // Gửi email thông báo duyệt tài khoản (theo hướng dẫn P08, an toàn khi chưa cấu hình SMTP)
+        $companyName = $tenant ? $tenant->ten_dn : 'HappyTime QLNS';
         if ($nv->email) {
             try {
                 Mail::to($nv->email)->send(new ThongBaoNhanSuMail(
-                    'Tài khoản của bạn đã được phê duyệt - HappyTime QLNS',
+                    "Tài khoản của bạn đã được phê duyệt - {$companyName}",
                     $nv->ho_ten,
-                    'Chúc mừng! Tài khoản nhân viên của bạn trên hệ thống HappyTime QLNS đã được quản trị viên phê duyệt và kích hoạt.',
+                    "Chúc mừng! Tài khoản nhân viên của bạn tại {$companyName} đã được quản trị viên phê duyệt và kích hoạt.",
                     [
+                        'Doanh nghiệp' => $companyName,
                         'Mã nhân viên' => $nv->ma_nv,
                         'Email đăng nhập' => $nv->email,
                         'Vai trò' => $nv->vai_tro,
@@ -281,9 +321,6 @@ class NhanVienController extends Controller
             ->with('status', "Đã duyệt tài khoản {$nv->ho_ten} ({$nv->ma_nv}) vào danh sách nhân viên chính thức!");
     }
 
-    /**
-     * Từ chối / Xóa tài khoản đợi duyệt
-     */
     public function reject($id)
     {
         $nv = NhanVien::where('trang_thai', 2)->findOrFail($id);
@@ -295,25 +332,21 @@ class NhanVienController extends Controller
             ->with('status', 'Đã từ chối và xóa hồ sơ đăng ký.');
     }
 
-    /**
-     * Tab mới: Trang Hồ sơ cá nhân & Gửi Ảnh / CV cho người đăng ký
-     */
     public function myProfile()
     {
         $nv = NhanVien::with(['phongban', 'chucvu'])->findOrFail(Auth::id());
-        $shiftCount = \App\Models\PhanCa::where('nhanvien_id', $nv->id)->count();
+        $shiftCount = PhanCa::where('nhanvien_id', $nv->id)->count();
+        $phongbans = PhongBan::active()->orderBy('ten_phongban')->get();
+        $chucvus = ChucVu::orderByDesc('he_so_luong')->get();
 
-        return view('nhanvien.profile', compact('nv', 'shiftCount'));
+        return view('nhanvien.profile', compact('nv', 'shiftCount', 'phongbans', 'chucvus'));
     }
 
-    /**
-     * Xử lý tải lên Ảnh đại diện và File CV từ tab Gửi Ảnh / CV
-     */
-    public function updateProfile(Request $request)
+    public function updateProfile(UpdateProfileRequest $request)
     {
         $nv = NhanVien::findOrFail(Auth::id());
+        $tenantId = app(TenantContext::class)->id() ?: (int) $nv->doanhnghiep_id;
 
-        // 1. Nếu người dùng bấm nút Remove xóa ảnh đại diện
         if ($request->boolean('remove_avatar')) {
             if ($nv->anh_dai_dien && file_exists(public_path($nv->anh_dai_dien))) {
                 @unlink(public_path($nv->anh_dai_dien));
@@ -322,12 +355,24 @@ class NhanVienController extends Controller
             $nv->save();
 
             return redirect()->route('hoso.index')
-                ->with('status', 'Đã xóa ảnh đại diện.');
+                ->with('status', 'Đã xóa ảnh đại diện.')
+                ->with('active_tab', 'edit');
         }
 
-        // 2. Nếu người dùng đổi mật khẩu ở tab Password
+        if ($request->boolean('remove_cv')) {
+            if ($nv->cv_file && file_exists(public_path($nv->cv_file))) {
+                @unlink(public_path($nv->cv_file));
+            }
+            $nv->cv_file = null;
+            $nv->save();
+
+            return redirect()->route('hoso.index')
+                ->with('status', 'Đã gỡ tệp CV đính kèm.')
+                ->with('active_tab', 'edit');
+        }
+
         if ($request->input('form_action') === 'password' || $request->filled('current_password') || $request->filled('new_password')) {
-            $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
+            $validator = Validator::make($request->all(), [
                 'current_password' => 'required',
                 'new_password' => 'required|min:6|confirmed',
             ], [
@@ -352,31 +397,50 @@ class NhanVienController extends Controller
             $nv->mat_khau = Hash::make($request->new_password);
             $nv->save();
 
+            $nv->notify(new SystemActivityNotification(
+                'Đổi mật khẩu thành công',
+                'Mật khẩu đăng nhập tài khoản của bạn vừa được cập nhật an toàn.',
+                'fa-key',
+                'green',
+                route('hoso.index')
+            ));
+
             return redirect()->route('hoso.index')
                 ->with('status', 'Đã đổi mật khẩu thành công!')
                 ->with('active_tab', 'password');
         }
 
-        // 3. Cập nhật thông tin cá nhân, Ảnh đại diện và File CV ở tab Edit Profile
-        $request->validate([
-            'ho_ten' => 'required|string|max:100',
-            'so_dien_thoai' => 'nullable|string|max:15',
-            'anh_dai_dien' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:4096',
-            'cv_file' => 'nullable|file|mimes:pdf,doc,docx,png,jpg,jpeg|max:10240',
-        ], [
-            'anh_dai_dien.image' => 'File ảnh đại diện phải là định dạng hình ảnh.',
-            'anh_dai_dien.max' => 'Ảnh đại diện tối đa 4MB.',
-            'cv_file.mimes' => 'File CV chỉ hỗ trợ PDF, DOC, DOCX, JPG, PNG.',
-            'cv_file.max' => 'File CV tối đa 10MB.',
-        ]);
+        $validated = $request->validated();
 
-        $nv->ho_ten = $request->ho_ten;
-        $nv->so_dien_thoai = $request->so_dien_thoai;
+        $nv->ho_ten = trim($validated['ho_ten']);
+        $nv->so_dien_thoai = $validated['so_dien_thoai'] ?? null;
+        $nv->ngay_sinh = $validated['ngay_sinh'] ?? null;
+        $nv->gioi_tinh = $validated['gioi_tinh'] ?? null;
+        $nv->dia_chi = $validated['dia_chi'] ?? null;
+        $nv->quoc_gia = !empty($validated['quoc_gia']) ? trim($validated['quoc_gia']) : 'Việt Nam';
+        $nv->gioi_thieu = $validated['gioi_thieu'] ?? null;
+        $nv->ky_nang = $validated['ky_nang'] ?? null;
+        $nv->linkedin_url = $validated['linkedin_url'] ?? null;
+        $nv->website_url = $validated['website_url'] ?? null;
+
+        if (Auth::user()->isAdmin()) {
+            if (!empty($validated['email'])) {
+                $nv->email = trim($validated['email']);
+            }
+            if (array_key_exists('phongban_id', $validated)) {
+                $nv->phongban_id = $validated['phongban_id'] ?: null;
+            }
+            if (array_key_exists('chucvu_id', $validated)) {
+                $nv->chucvu_id = $validated['chucvu_id'] ?: null;
+            }
+        }
 
         $safeMaNv = preg_replace('/[^A-Za-z0-9_-]/', '', (string) $nv->ma_nv) ?: ('NV' . $nv->id);
+        $tenantPrefix = $tenantId ? ('uploads/tenants/' . $tenantId) : 'uploads';
 
         if ($request->hasFile('anh_dai_dien')) {
-            $avatarDir = public_path('uploads/avatars');
+            $avatarRelDir = $tenantPrefix . '/avatars';
+            $avatarDir = public_path($avatarRelDir);
             if (!is_dir($avatarDir)) {
                 mkdir($avatarDir, 0775, true);
             }
@@ -387,11 +451,12 @@ class NhanVienController extends Controller
             $ext = $file->extension() ?: $file->getClientOriginalExtension();
             $filename = $safeMaNv . '_avatar_' . time() . '_' . Str::random(6) . '.' . $ext;
             $file->move($avatarDir, $filename);
-            $nv->anh_dai_dien = 'uploads/avatars/' . $filename;
+            $nv->anh_dai_dien = $avatarRelDir . '/' . $filename;
         }
 
         if ($request->hasFile('cv_file')) {
-            $cvDir = public_path('uploads/cvs');
+            $cvRelDir = $tenantPrefix . '/cvs';
+            $cvDir = public_path($cvRelDir);
             if (!is_dir($cvDir)) {
                 mkdir($cvDir, 0775, true);
             }
@@ -402,13 +467,22 @@ class NhanVienController extends Controller
             $ext = $file->extension() ?: $file->getClientOriginalExtension();
             $filename = $safeMaNv . '_CV_' . time() . '_' . Str::random(6) . '.' . $ext;
             $file->move($cvDir, $filename);
-            $nv->cv_file = 'uploads/cvs/' . $filename;
+            $nv->cv_file = $cvRelDir . '/' . $filename;
         }
 
         $nv->save();
 
+        $nv->notify(new SystemActivityNotification(
+            'Hồ sơ cá nhân đã cập nhật',
+            "Bạn vừa cập nhật thông tin cá nhân thành công (Mức độ hoàn thiện: {$nv->profile_completion}%).",
+            'fa-id-card',
+            'purple',
+            route('hoso.index')
+        ));
+
         return redirect()->route('hoso.index')
-            ->with('status', 'Đã cập nhật thông tin cá nhân, Ảnh và CV thành công!');
+            ->with('status', 'Đã lưu đầy đủ thông tin Hồ sơ cá nhân (Edit Profile) thành công!')
+            ->with('active_tab', 'overview');
     }
 
     public function create()
@@ -421,16 +495,45 @@ class NhanVienController extends Controller
 
     public function store(Request $request)
     {
+        $tenantId = app(TenantContext::class)->id();
+        $tenant = app(TenantContext::class)->tenant();
+
+        $trangThaiInput = $request->trang_thai !== null ? (int) $request->trang_thai : 1;
+        if ($tenant && $trangThaiInput !== 2 && !$tenant->canAddEmployee(1)) {
+            return back()->withInput()
+                ->withErrors(['ma_nv' => "Doanh nghiệp đã đạt giới hạn tối đa {$tenant->gioi_han_nv} nhân sự của gói {$tenant->goi_cuoc}. Vui lòng nâng cấp gói dịch vụ."]);
+        }
+
         $request->validate([
-            'ma_nv' => 'required|string|max:20|unique:nhanvien,ma_nv',
+            'ma_nv' => [
+                'required',
+                'string',
+                'max:20',
+                Rule::unique('nhanvien', 'ma_nv')->where(function ($q) use ($tenantId) {
+                    return $q->where('doanhnghiep_id', $tenantId);
+                }),
+            ],
             'ho_ten' => 'required|string|max:100',
             'email' => 'required|email|max:100|unique:nhanvien,email',
             'so_dien_thoai' => 'nullable|string|max:15',
-            'phongban_id' => 'nullable|exists:phongban,id',
-            'chucvu_id' => 'nullable|exists:chucvu,id',
+            'phongban_id' => [
+                'nullable',
+                Rule::exists('phongban', 'id')->where(function ($q) use ($tenantId) {
+                    return $q->where('doanhnghiep_id', $tenantId);
+                }),
+            ],
+            'chucvu_id' => [
+                'nullable',
+                Rule::exists('chucvu', 'id')->where(function ($q) use ($tenantId) {
+                    return $q->where('doanhnghiep_id', $tenantId);
+                }),
+            ],
             'vai_tro' => 'nullable|in:Admin,Manager,Employee',
             'trang_thai' => 'nullable|in:0,1,2',
             'mat_khau' => 'required|min:6',
+        ], [
+            'ma_nv.unique' => 'Mã nhân viên đã tồn tại trong doanh nghiệp của bạn.',
+            'email.unique' => 'Email này đã được sử dụng trên hệ thống.',
         ]);
 
         $vaiTro = $request->vai_tro ?: 'Employee';
@@ -440,14 +543,14 @@ class NhanVienController extends Controller
         }
 
         $nv = new NhanVien();
-        $nv->ma_nv = $request->ma_nv;
-        $nv->ho_ten = $request->ho_ten;
-        $nv->email = $request->email;
+        $nv->ma_nv = trim($request->ma_nv);
+        $nv->ho_ten = trim($request->ho_ten);
+        $nv->email = trim($request->email);
         $nv->so_dien_thoai = $request->so_dien_thoai;
         $nv->phongban_id = $request->phongban_id ?: null;
         $nv->chucvu_id = $request->chucvu_id ?: null;
         $nv->vai_tro = $vaiTro;
-        $nv->trang_thai = $request->trang_thai !== null ? (int) $request->trang_thai : 1;
+        $nv->trang_thai = $trangThaiInput;
         $nv->mat_khau = Hash::make($request->mat_khau);
         $nv->save();
 
@@ -478,6 +581,7 @@ class NhanVienController extends Controller
     public function update(Request $request, $id)
     {
         $nv = NhanVien::findOrFail($id);
+        $tenantId = app(TenantContext::class)->id();
 
         if ($nv->vai_tro === 'Admin' && !Auth::user()->isAdmin()) {
             return redirect()->route('nhanvien.index')
@@ -485,12 +589,31 @@ class NhanVienController extends Controller
         }
 
         $request->validate([
-            'ma_nv' => 'required|string|max:20|unique:nhanvien,ma_nv,' . $nv->id,
+            'ma_nv' => [
+                'required',
+                'string',
+                'max:20',
+                Rule::unique('nhanvien', 'ma_nv')
+                    ->where(function ($q) use ($tenantId) {
+                        return $q->where('doanhnghiep_id', $tenantId);
+                    })
+                    ->ignore($nv->id),
+            ],
             'ho_ten' => 'required|string|max:100',
             'email' => 'required|email|max:100|unique:nhanvien,email,' . $nv->id,
             'so_dien_thoai' => 'nullable|string|max:15',
-            'phongban_id' => 'nullable|exists:phongban,id',
-            'chucvu_id' => 'nullable|exists:chucvu,id',
+            'phongban_id' => [
+                'nullable',
+                Rule::exists('phongban', 'id')->where(function ($q) use ($tenantId) {
+                    return $q->where('doanhnghiep_id', $tenantId);
+                }),
+            ],
+            'chucvu_id' => [
+                'nullable',
+                Rule::exists('chucvu', 'id')->where(function ($q) use ($tenantId) {
+                    return $q->where('doanhnghiep_id', $tenantId);
+                }),
+            ],
             'vai_tro' => 'nullable|in:Admin,Manager,Employee',
             'trang_thai' => 'nullable|in:0,1,2',
             'mat_khau' => 'nullable|min:6',
@@ -515,9 +638,9 @@ class NhanVienController extends Controller
             }
         }
 
-        $nv->ma_nv = $request->ma_nv;
-        $nv->ho_ten = $request->ho_ten;
-        $nv->email = $request->email;
+        $nv->ma_nv = trim($request->ma_nv);
+        $nv->ho_ten = trim($request->ho_ten);
+        $nv->email = trim($request->email);
         $nv->so_dien_thoai = $request->so_dien_thoai;
         $nv->phongban_id = $request->phongban_id ?: null;
         $nv->chucvu_id = $request->chucvu_id ?: null;
